@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "Agraciado": {
+      "title": "Agraciado",
+      "description": "Official honoree (Agraciado) for the Medalha Mérito Legislativo 2026 ceremony and their check-in status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "indicanteName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "indicanteRole": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "indicantePartyState": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isInMemoriam": {
+          "type": "boolean"
+        },
+        "isInstitution": {
+          "type": "boolean"
+        },
+        "checkedIn": {
+          "type": "boolean"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "posto": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "representativeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "isExtra": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "name",
+        "indicanteName",
+        "indicanteRole",
+        "indicantePartyState",
+        "checkedIn",
+        "representativeName",
+        "notes",
+        "isExtra"
+      ]
+    },
+    "Indicante": {
+      "title": "Indicante",
+      "description": "Nominating deputy (Indicante) for the Medalha Mérito Legislativo 2026 ceremony and their check-in status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "partyState": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Mesa Diretora", "Liderança"]
+        },
+        "agraciadoNames": {
+          "type": "array"
+        },
+        "checkedIn": {
+          "type": "boolean"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "posto": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "representativeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "isExtra": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "name",
+        "role",
+        "partyState",
+        "category",
+        "agraciadoNames",
+        "checkedIn",
+        "representativeName",
+        "notes",
+        "isExtra"
+      ]
+    },
+    "CheckinLog": {
+      "title": "CheckinLog",
+      "description": "Chronological check-in log entry for real-time monitoring across stations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestType": {
+          "type": "string",
+          "enum": ["agraciado", "indicante"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "posto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "checkedInAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "isExtra": {
+          "type": "boolean"
+        },
+        "representativeName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "guestId",
+        "guestType",
+        "name",
+        "subtitle",
+        "posto",
+        "checkedInAt",
+        "isExtra",
+        "representativeName",
+        "createdBy"
+      ]
+    },
+    "EventConfig": {
+      "title": "EventConfig",
+      "description": "Shared event synchronization metadata.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastUpdated": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["eventId", "lastUpdated", "seeded", "updatedBy"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized event administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["uid", "role"]
+    }
+  },
+  "firestore": {
+    "/agraciados/{agraciadoId}": {
+      "schema": { "$ref": "#/entities/Agraciado" },
+      "description": "Official honoree records and live check-in state."
+    },
+    "/indicantes/{indicanteId}": {
+      "schema": { "$ref": "#/entities/Indicante" },
+      "description": "Official nominating deputy records and live check-in state."
+    },
+    "/logs/{logId}": {
+      "schema": { "$ref": "#/entities/CheckinLog" },
+      "description": "Real-time check-in activity log."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/EventConfig" },
+      "description": "Global event sync metadata."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role lookup collection."
+    }
+  }
+}

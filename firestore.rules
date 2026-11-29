@@ -1,0 +1,179 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'allyson.leandro@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAgraciado(data) {
+      return data.keys().hasAll([
+        'id', 'eventId', 'name', 'indicanteName', 'indicanteRole',
+        'indicantePartyState', 'checkedIn', 'representativeName',
+        'notes', 'isExtra', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'eventId', 'name', 'indicanteName', 'indicanteRole',
+        'indicantePartyState', 'isInMemoriam', 'isInstitution',
+        'checkedIn', 'checkedInAt', 'posto', 'representativeName',
+        'notes', 'isExtra', 'updatedAt', 'updatedBy'
+      ]) &&
+      isValidId(data.id) &&
+      data.eventId is string && data.eventId == 'medalha-2026' &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+      data.indicanteName is string && data.indicanteName.size() <= 160 &&
+      data.indicanteRole is string && data.indicanteRole.size() <= 160 &&
+      data.indicantePartyState is string && data.indicantePartyState.size() <= 60 &&
+      (!('isInMemoriam' in data) || data.isInMemoriam is bool) &&
+      (!('isInstitution' in data) || data.isInstitution is bool) &&
+      data.checkedIn is bool &&
+      (!('checkedInAt' in data) || data.checkedInAt == null || (data.checkedInAt is string && data.checkedInAt.size() <= 64)) &&
+      (!('posto' in data) || data.posto == null || (data.posto is string && data.posto.size() <= 100)) &&
+      data.representativeName is string && data.representativeName.size() <= 160 &&
+      data.notes is string && data.notes.size() <= 400 &&
+      data.isExtra is bool &&
+      data.updatedAt == request.time &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidIndicante(data) {
+      return data.keys().hasAll([
+        'id', 'eventId', 'name', 'role', 'partyState', 'category',
+        'agraciadoNames', 'checkedIn', 'representativeName',
+        'notes', 'isExtra', 'updatedAt', 'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'eventId', 'name', 'role', 'partyState', 'category',
+        'agraciadoNames', 'checkedIn', 'checkedInAt', 'posto',
+        'representativeName', 'notes', 'isExtra', 'updatedAt', 'updatedBy'
+      ]) &&
+      isValidId(data.id) &&
+      data.eventId is string && data.eventId == 'medalha-2026' &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+      data.role is string && data.role.size() <= 160 &&
+      data.partyState is string && data.partyState.size() <= 60 &&
+      data.category is string && (data.category == 'Mesa Diretora' || data.category == 'Liderança') &&
+      data.agraciadoNames is list && data.agraciadoNames.size() <= 30 &&
+      (data.agraciadoNames.size() == 0 || data.agraciadoNames[0] is string) &&
+      data.checkedIn is bool &&
+      (!('checkedInAt' in data) || data.checkedInAt == null || (data.checkedInAt is string && data.checkedInAt.size() <= 64)) &&
+      (!('posto' in data) || data.posto == null || (data.posto is string && data.posto.size() <= 100)) &&
+      data.representativeName is string && data.representativeName.size() <= 160 &&
+      data.notes is string && data.notes.size() <= 400 &&
+      data.isExtra is bool &&
+      data.updatedAt == request.time &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidEventConfig(data) {
+      return data.keys().hasAll(['eventId', 'lastUpdated', 'seeded', 'updatedBy']) &&
+      data.keys().hasOnly(['eventId', 'lastUpdated', 'seeded', 'updatedBy']) &&
+      data.eventId is string && data.eventId == 'medalha-2026' &&
+      data.lastUpdated is string && data.lastUpdated.size() <= 64 &&
+      data.seeded is bool &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'role']) &&
+      data.keys().hasOnly(['uid', 'role']) &&
+      data.uid is string && data.uid == uid &&
+      data.role is string && data.role == 'admin';
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Event config & sync metadata
+    match /config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn() && resource.data.eventId == 'medalha-2026';
+      allow create: if isAdmin() && isValidId(configId) && isValidEventConfig(incoming());
+      allow update: if isSignedIn() && isValidId(configId) && isValidEventConfig(incoming()) && (
+        isAdmin() ||
+        (incoming().eventId == existing().eventId &&
+         incoming().seeded == existing().seeded &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['lastUpdated', 'updatedBy']))
+      );
+      allow delete: if false;
+    }
+
+    // Agraciados collection
+    match /agraciados/{agraciadoId} {
+      allow get: if isSignedIn() && isValidId(agraciadoId);
+      allow list: if isSignedIn() && resource.data.eventId == 'medalha-2026';
+      allow create: if isAdmin() && isValidId(agraciadoId) && isValidAgraciado(incoming()) && incoming().id == agraciadoId;
+      allow update: if isSignedIn() && isValidId(agraciadoId) && isValidAgraciado(incoming()) && (
+        isAdmin() ||
+        (incoming().eventId == existing().eventId &&
+         incoming().id == existing().id &&
+         incoming().name == existing().name &&
+         incoming().indicanteName == existing().indicanteName &&
+         incoming().indicanteRole == existing().indicanteRole &&
+         incoming().indicantePartyState == existing().indicantePartyState &&
+         incoming().isExtra == existing().isExtra &&
+         incoming().diff(existing()).affectedKeys().hasOnly([
+           'checkedIn', 'checkedInAt', 'posto', 'representativeName', 'notes', 'updatedAt', 'updatedBy'
+         ]))
+      );
+      allow delete: if isAdmin() && isValidId(agraciadoId);
+    }
+
+    // Indicantes collection
+    match /indicantes/{indicanteId} {
+      allow get: if isSignedIn() && isValidId(indicanteId);
+      allow list: if isSignedIn() && resource.data.eventId == 'medalha-2026';
+      allow create: if isAdmin() && isValidId(indicanteId) && isValidIndicante(incoming()) && incoming().id == indicanteId;
+      allow update: if isSignedIn() && isValidId(indicanteId) && isValidIndicante(incoming()) && (
+        isAdmin() ||
+        (incoming().eventId == existing().eventId &&
+         incoming().id == existing().id &&
+         incoming().name == existing().name &&
+         incoming().role == existing().role &&
+         incoming().partyState == existing().partyState &&
+         incoming().category == existing().category &&
+         incoming().agraciadoNames == existing().agraciadoNames &&
+         incoming().isExtra == existing().isExtra &&
+         incoming().diff(existing()).affectedKeys().hasOnly([
+           'checkedIn', 'checkedInAt', 'posto', 'representativeName', 'notes', 'updatedAt', 'updatedBy'
+         ]))
+      );
+      allow delete: if isAdmin() && isValidId(indicanteId);
+    }
+
+    // Admins collection
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (isAdmin() || request.auth.uid == uid);
+      allow list: if isAdmin() && resource.data.role == 'admin';
+      allow create, update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming(), uid);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}
